@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0b0e13;
+    --bg2: #121821;
+    --line: rgba(255,255,255,.08);
+    --txt: #e8eef7;
+    --dim: #8794a6;
+    --cyan: #22d3ee;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 300px;
+    background: radial-gradient(120% 90% at 12% -10%, #17303a 0%, var(--bg) 52%);
+    color: var(--txt);
+    font: 500 12.5px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    padding: 14px;
+  }
+  .top { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+    box-shadow: 0 8px 20px rgba(0,0,0,.45), 0 0 0 1px rgba(34,211,238,.22);
+  }
+  .name { font-size: 13.5px; font-weight: 800; letter-spacing: .2px; }
+  .sub { font-size: 10.5px; color: var(--dim); }
+  .pill {
+    display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 999px;
+    background: rgba(34,211,238,.14); color: #67e8f9; font-size: 10px; font-weight: 800;
+  }
+  .card {
+    margin-top: 12px; padding: 10px 11px; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+    border: 1px solid var(--line);
+  }
+  .row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #b6c2d2; }
+  .row + .row { margin-top: 7px; }
+  .tick { color: #4ade80; font-weight: 800; }
+  .engine { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .engine b { color: var(--txt); font-size: 12px; }
+  .on { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: #4ade80; }
+  .on i { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.16); }
+  button {
+    width: 100%; margin-top: 12px; padding: 9px 12px; cursor: pointer;
+    border: 0; border-radius: 9px; font: inherit; font-weight: 800; font-size: 12px;
+    color: #04222b; background: linear-gradient(180deg, #67e8f9, #22d3ee);
+    box-shadow: 0 6px 16px rgba(34,211,238,.28);
+  }
+  button:hover { background: linear-gradient(180deg, #a5f3fc, #4dd9ec); }
+  .note { margin-top: 9px; font-size: 10.5px; color: #6d7a8c; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <img class="logo" src="icons/icon128.png" alt="">
+    <div>
+      <div class="name">ChessKid Assistente</div>
+      <div class="sub">Melhor lance e nota de cada jogada</div>
+      <span class="pill" id="ver">v1.7.1</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="engine">
+      <b>Stockfish 19</b>
+      <span class="on"><i></i>dentro da extensão</span>
+    </div>
+    <div class="row"><span class="tick">✓</span>10 notas, de Brilhante a Gafe</div>
+    <div class="row"><span class="tick">✓</span>Prender rainha, Evite empates, 6 estilos</div>
+    <div class="row"><span class="tick">✓</span>Seta do melhor lance e 6 idiomas</div>
+  </div>
+
+  <button id="go" type="button">Abrir ChessKid</button>
+  <div class="note">O painel aparece sozinho na página do ChessKid.</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

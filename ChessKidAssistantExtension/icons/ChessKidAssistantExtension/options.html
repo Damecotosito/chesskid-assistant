@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>Opções - ChessKid Assistente</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; background:#12141a; color:#ddd; margin:0; padding:24px; }
+  .card { max-width:640px; margin:0 auto; background:#181b22; border:1px solid #2a2f3a; border-radius:12px; padding:20px; }
+  h1 { font-size:18px; margin:0 0 16px; }
+  label { display:block; margin:12px 0 4px; font-size:12px; color:#9aa4b2; text-transform:uppercase; }
+  select, input[type=number] { background:#0f1218; color:#ddd; border:1px solid #2a2f3a; border-radius:8px; padding:8px; width:100%; }
+  .row { display:flex; gap:12px; }
+  .row > div { flex:1; }
+  button { background:#6366f1; color:#fff; border:0; border-radius:8px; padding:10px 16px; cursor:pointer; font-weight:600; }
+  button.secondary { background:#2a2f3a; }
+  .hint { font-size:12px; color:#9aa4b2; margin-top:4px; }
+  .warn5 { color:#fbbf24; border:1px solid rgba(251,191,36,.35); background:rgba(251,191,36,.08); border-radius:8px; padding:8px 10px; }
+  .warn6 { color:#fca5a5; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.09); border-radius:8px; padding:8px 10px; }
+  .saved { color:#22c55e; font-size:12px; margin-top:8px; display:none; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>ChessKid Assistente — Opções</h1>
+  <p class="hint">As configurações também podem ser mudadas no painel flutuante dentro do ChessKid. As mudanças aqui valem para todas as abas.</p>
+
+  <label>Motor</label>
+  <select id="opt-engine">
+    <option value="19">Stockfish 19</option>
+    <option value="10">Stockfish 10</option>
+  </select>
+
+  <div class="row">
+    <div>
+      <label>Cópias do motor</label>
+      <select id="opt-copies">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5" class="opt5">5</option>
+        <option value="6" class="opt6">6</option>
+      </select>
+      <div id="opt-copies-warn5" class="hint warn5" hidden>Aviso: 5 c\u00F3pias pesam muito. Use s\u00F3 em PC forte. Se travar, baixe para 2 ou 3.</div>
+      <div id="opt-copies-warn6" class="hint warn6" hidden>Cuidado: 6 c\u00F3pias podem travar o navegador e o PC. Use s\u00F3 em PC muito forte. Se travar, volte para 2 ou 3.</div>
+    </div>
+    <div>
+      <label>Profundidade</label>
+      <input type="number" id="opt-depth" min="6" max="20" value="12">
+    </div>
+  </div>
+
+  <label>Estilo</label>
+  <select id="opt-style">
+    <option value="balanced">Equilibrado</option>
+    <option value="aggressive">Agressivo</option>
+    <option value="positional">Posicional</option>
+    <option value="knight">Cavalo</option>
+    <option value="sacrifice">Sacrifício</option>
+  </select>
+
+  <label>Idioma</label>
+  <select id="opt-lang">
+    <option value="pt">Português</option>
+    <option value="en">English</option>
+    <option value="es">Español</option>
+    <option value="fr">Français</option>
+    <option value="ru">Русский</option>
+    <option value="hi">हिन्दी</option>
+  </select>
+
+  <label>Prender rainha</label>
+  <select id="opt-trap">
+    <option value="0">Desligado</option>
+    <option value="1">Prender rainha</option>
+    <option value="2">Forçar pegar rainha</option>
+  </select>
+
+  <label><input type="checkbox" id="opt-avoid"> Evite empates</label>
+  <label><input type="checkbox" id="opt-hint"> Mostrar dica</label>
+
+  <div style="margin-top:16px; display:flex; gap:8px;">
+    <button id="opt-save">Salvar</button>
+    <button class="secondary" id="opt-open">Abrir ChessKid</button>
+  </div>
+  <div class="saved" id="opt-saved">Salvo.</div>
+  <p class="hint" style="margin-top:16px;">Versão <span id="opt-ver"></span></p>
+</div>
+<script src="options.js"></script>
+</body>
+</html>
