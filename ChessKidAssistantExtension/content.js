@@ -13,7 +13,7 @@
    * ------------------------------------------------------------------ */
 
   const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const CURRENT_VERSION = '1.7.1';
+  const CURRENT_VERSION = '1.7.8';
   const FILES = 'abcdefgh';
 
   // Pasta do motor: dentro da extensao vira chrome-extension://<id>/engine/.
@@ -24,22 +24,45 @@
   // Fontes do Stockfish 19, na ordem em que sao tentadas.
   // A primeira e o arquivo oficial que vem com a extensao: funciona sem internet.
   // A segunda e o mesmo Stockfish 19 no unpkg, so como reserva.
-  const ENGINE_SOURCES = [
-    {
-      mode: 'hash',
-      label: 'Stockfish 19',
-      quickDepth: 12,
-      js: ENGINE_BASE + 'stockfish-19-lite-single.js',
-      wasm: ENGINE_BASE + 'stockfish-19-lite-single.wasm'
-    },
-    {
-      mode: 'hash',
-      label: 'Stockfish 19',
-      quickDepth: 12,
-      js: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js',
-      wasm: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm'
-    }
-  ];
+  const ENGINE_SOURCES = {
+    '19': [
+      {
+        mode: 'hash',
+        label: 'Stockfish 19',
+        quickDepth: 12,
+        js: ENGINE_BASE + 'stockfish-19-lite-single.js',
+        wasm: ENGINE_BASE + 'stockfish-19-lite-single.wasm'
+      },
+      {
+        mode: 'hash',
+        label: 'Stockfish 19',
+        quickDepth: 12,
+        js: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.js',
+        wasm: 'https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm'
+      }
+    ],
+    '10': [
+      {
+        mode: 'wasm',
+        label: 'Stockfish 10',
+        quickDepth: 6,
+        js: ENGINE_BASE + 'stockfish.js',
+        wasm: ENGINE_BASE + 'stockfish.wasm'
+      },
+      {
+        mode: 'wasm',
+        label: 'Stockfish 10',
+        quickDepth: 6,
+        js: 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js',
+        wasm: 'https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.wasm'
+      }
+    ]
+  };
+
+  // Motor escolhido nas Configuracoes ('19' ou '10').
+  function engineSources() {
+    return ENGINE_SOURCES[settings.engine === '10' ? '10' : '19'];
+  }
 
   // Notas do lance, na ordem de prioridade usada por gradeFor().
   // sym = s\u00EDmbolo mostrado no chip da tabela.
@@ -72,6 +95,7 @@
     style: 'balanced',
     avoidDraw: false,
     trapQueen: false,
+    engine: '19',
     lang: null,
     pos: null,
     copies: 2
@@ -93,6 +117,13 @@
 
   // Historico de versoes mostrado no Log das configuracoes.
   const VERSION_LOG = [
+    { v: '1.7.8', notes: ['Copias do motor agora vao de 1 a 6: o botao 5 fica amarelo com aviso amarelo e o 6 fica vermelho com aviso vermelho, para avisar do peso alto.'] },
+    { v: '1.7.7', notes: ['Correcao do erro de CSP que impedia o motor de subir em paginas do ChessKid (ex.: support.chesskid.com): o Stockfish agora roda em documento offscreen da extensao, fora da CSP da pagina.'] },
+    { v: '1.7.6', notes: ['Agora e extensao de verdade: notificacao ao fim da partida, badge no icone com acertos/erros, pagina de opcoes (chrome://extensions), sincronizacao de configuracoes entre abas/computadores, atalho de teclado (Ctrl+Shift+Y) para mostrar/esconder o painel e painel lateral do Chrome.'] },
+    { v: '1.7.5', notes: ['No estado vermelho "forçar pegar rainha", a dica agora tambem checa que nossa rainha nao fica pendurada depois do lance (nao da a rainha).'] },
+    { v: '1.7.4', notes: ['O bot\u00E3o Prender rainha agora tem 3 estados: desligado, Prender rainha (âmbar) e for\u00E7ar pegar rainha (vermelho).', 'No estado vermelho, a dica força capturar a dama quando houver captura segura, ignorando o ataque ao rei mas sem pendurar peça nossa.', 'Passe o mouse no bot\u00E3o para ver o que cada estado faz.'] },
+    { v: '1.7.3', notes: ['Novo seletor de motor nas Configura\u00E7\u00F5es: Stockfish 19 ou Stockfish 10. O motor escolhido vale na hora, sem recarregar a p\u00E1gina.', 'Passe o mouse em cima de cada bot\u00E3o para ver a diferen\u00E7a: o 19 \u00E9 mais forte e cerca de 50\u00D7 mais r\u00E1pido (leitura r\u00E1pida em d12, 1,8 MB); o 10 \u00E9 antigo e leve (leitura r\u00E1pida em d6, 1,6 MB).', 'O Stockfish 10 agora tamb\u00E9m vem dentro da extens\u00E3o, na pasta engine/, e o CDN fica s\u00F3 de reserva.', 'A escolha do motor fica salva junto com as outras configura\u00E7\u00F5es.'] },
+    { v: '1.7.2', notes: ['Aviso de atualiza\u00E7\u00E3o de volta: p\u00EDlula no topo da p\u00E1gina do ChessKid com o texto "Nova atualiza\u00E7\u00E3o dispon\u00EDvel!", barra branca de 60 segundos que fecha sozinho e \u00D7 para fechar.', 'O clique no aviso abre o GitHub da extens\u00E3o para baixar a vers\u00E3o nova. A checagem l\u00EA o version.json do reposit\u00F3rio ao abrir a p\u00E1gina e a cada 6 horas.', 'O aviso s\u00F3 aparece quando a vers\u00E3o do reposit\u00F3rio \u00E9 maior que a instalada, e n\u00E3o repete na mesma sess\u00E3o.'] },
     { v: '1.7.1', notes: ['O bot\u00E3o da extens\u00E3o agora abre um cart\u00E3o pr\u00F3prio, no mesmo visual do painel: \u00EDcone, vers\u00E3o, motor Stockfish 19 e o resumo dos recursos.', 'O cart\u00E3o tem o bot\u00E3o Abrir ChessKid e lembra que o painel aparece sozinho na p\u00E1gina.'] },
     { v: '1.7.0', notes: ['Agora \u00E9 uma extens\u00E3o do Chrome e do Edge (Manifest V3), sem Tampermonkey: carregue a pasta ChessKidAssistantExtension em chrome://extensions com o Modo do desenvolvedor ligado.', 'Stockfish 19 oficial vem dentro da extens\u00E3o, na pasta engine/: o motor roda local, sem CDN e sem internet. Se o arquivo local falhar, o painel tenta o mesmo Stockfish 19 do unpkg.', 'O aviso de vers\u00E3o nova do GitHub saiu: quem atualiza a extens\u00E3o \u00E9 o navegador. O campo das Configura\u00E7\u00F5es agora mostra a vers\u00E3o instalada.', 'O resto continua igual: 10 notas, Prender rainha, Evite empates, 6 idiomas, estilos, 1 a 3 c\u00F3pias do motor, seta do melhor lance e Log de vers\u00F5es.'] },
     { v: '1.6.0', notes: ['Novo bot\u00E3o Prender rainha nas Configura\u00E7\u00F5es: se o bot tira a dama cedo (at\u00E9 24 lances) ou a dama fica ca\u00E7ada, a dica cerca a dama em vez de seguir o estilo escolhido.', 'O cerco corta as casas de fuga, ataca a dama com pe\u00E7a protegida e ganha b\u00F4nus quando a pe\u00E7a n\u00E3o fica pendurada; se a dama ficar sem sa\u00EDda, a dica \u00E9 capturar.', 'Aviso de vers\u00E3o nova no topo da p\u00E1gina: p\u00EDlula branca e arredondada, com barra branca de 60 segundos que fecha sozinho; o \u00D7 tamb\u00E9m fecha.', 'O aviso s\u00F3 aparece quando a vers\u00E3o do reposit\u00F3rio \u00E9 maior que a instalada, e n\u00E3o repete na mesma sess\u00E3o.', 'Atualiza\u00E7\u00E3o autom\u00E1tica: o painel l\u00EA o @version do arquivo do GitHub, checa ao abrir e a cada 6 horas; o Tampermonkey recebe o link de atualiza\u00E7\u00E3o no cabe\u00E7alho.', 'O link de atualiza\u00E7\u00E3o agora \u00E9 fixo e vem do pr\u00F3prio script: aparece cinza no campo, s\u00F3 para leitura, sem edi\u00E7\u00E3o.'] },
@@ -145,9 +176,17 @@
       'set.trap': 'Prender rainha',
       'set.upd': 'Vers\u00E3o da extens\u00E3o',
       'set.upd.warn': 'O Chrome mant\u00E9m a extens\u00E3o atualizada sozinho. N\u00E3o precisa do Tampermonkey.',
-      'upd.title': 'Nova vers\u00E3o {from} \u2192 {to}', 'upd.body': 'Clique para atualizar.', 'upd.close': 'Fechar aviso',
+      'upd.title': 'Nova atualiza\u00E7\u00E3o dispon\u00EDvel!', 'upd.body': 'Clique para baixar a extens\u00E3o nova no GitHub.', 'upd.close': 'Fechar aviso',
       'set.trap.warn': 'Se o bot tira a dama cedo, a dica cerca a dama: ataca com pe\u00E7a protegida e fecha as casas de fuga.',
+      'set.force': 'for\u00E7ar pegar rainha',
+      'set.force.warn': 'For\u00E7a capturar a dama: ignora o ataque ao rei, mas sem pendurar pe\u00E7a nossa.',
+      'force.label': 'For\u00E7ar pegar rainha',
       'set.copies.warn': 'Se o computador n\u00E3o tiver n\u00FAcleos suficientes, o motor n\u00E3o funciona bem. Em PCs fracos, use 1 c\u00F3pia.',
+      'set.copies.warn5': 'Aviso: 5 c\u00F3pias pesam muito. Use só em PC forte. Se travar, baixe para 2 ou 3.',
+      'set.copies.warn6': 'Cuidado: 6 c\u00F3pias podem travar o navegador e o PC. Use só em PC muito forte. Se travar, volte para 2 ou 3.',
+      'engine.lbl': 'Motor',
+      'engine.19': 'Stockfish 19: mais forte e cerca de 50\u00D7 mais r\u00E1pido nos testes. Leitura r\u00E1pida na profundidade 12. Arquivo de 1,8 MB.',
+      'engine.10': 'Stockfish 10: motor antigo e mais leve (1,6 MB). Leitura r\u00E1pida na profundidade 6. Use em PC fraco ou para comparar.',
       'set.log': 'Log de vers\u00F5es', 'set.back': 'Voltar', 'log.here': 'atual',
       'th.ply': '#', 'th.move': 'Lance', 'th.grade': 'Nota', 'th.loss': '\u0394',
       'table.empty': 'nenhum lance ainda', 'table.failed': 'falhou',
@@ -209,9 +248,17 @@
       'set.trap': 'Queen trap',
       'set.upd': 'Extension version',
       'set.upd.warn': 'Chrome keeps the extension up to date by itself. Tampermonkey is not needed.',
-      'upd.title': 'New version {from} \u2192 {to}', 'upd.body': 'Click to update.', 'upd.close': 'Close notice',
+      'upd.title': 'New update available!', 'upd.body': 'Click to download the new extension on GitHub.', 'upd.close': 'Close notice',
       'set.trap.warn': 'If the bot brings the queen out early, the hint surrounds it: it attacks with a protected piece and closes the escape squares.',
+      'set.force': 'force take queen',
+      'set.force.warn': 'Forces capturing the queen: ignores attacking the king, but without hanging our piece.',
+      'force.label': 'Force take queen',
       'set.copies.warn': 'If the computer has too few cores, the engine will not work well. On weak PCs, use 1 copy.',
+      'set.copies.warn5': 'Warning: 5 copies are very heavy. Use only on a strong PC. If it freezes, go back to 2 or 3.',
+      'set.copies.warn6': 'Caution: 6 copies can freeze the browser and the PC. Use only on a very strong PC. If it freezes, go back to 2 or 3.',
+      'engine.lbl': 'Engine',
+      'engine.19': 'Stockfish 19: stronger and about 50\u00D7 faster in our tests. Quick read at depth 12. 1.8 MB file.',
+      'engine.10': 'Stockfish 10: older and lighter engine (1.6 MB). Quick read at depth 6. Use it on a weak PC or to compare.',
       'set.log': 'Version log', 'set.back': 'Back', 'log.here': 'current',
       'th.ply': '#', 'th.move': 'Move', 'th.grade': 'Grade', 'th.loss': '\u0394',
       'table.empty': 'no moves yet', 'table.failed': 'failed',
@@ -273,9 +320,17 @@
       'set.trap': 'Atrapar la dama',
       'set.upd': 'Versi\u00F3n de la extensi\u00F3n',
       'set.upd.warn': 'Chrome mantiene la extensi\u00F3n actualizada solo. No hace falta Tampermonkey.',
-      'upd.title': 'Nueva versi\u00F3n {from} \u2192 {to}', 'upd.body': 'Haz clic para actualizar.', 'upd.close': 'Cerrar aviso',
+      'upd.title': '\u00A1Nueva actualizaci\u00F3n disponible!', 'upd.body': 'Haz clic para descargar la extensi\u00F3n nueva en GitHub.', 'upd.close': 'Cerrar aviso',
       'set.trap.warn': 'Si el bot saca la dama pronto, la pista la rodea: ataca con una pieza protegida y cierra las casas de escape.',
+      'set.force': 'forzar capturar la dama',
+      'set.force.warn': 'Fuerza capturar la dama: ignora el ataque al rey, pero sin dejar nuestra pieza colgada.',
+      'force.label': 'Forzar capturar la dama',
       'set.copies.warn': 'Si el ordenador no tiene suficientes n\u00FAcleos, el motor no funciona bien. En PCs d\u00E9biles, use 1 copia.',
+      'set.copies.warn5': 'Aviso: 5 copias pesan mucho. \u00DAsalas solo en un PC fuerte. Si se congela, baje a 2 o 3.',
+      'set.copies.warn6': 'Cuidado: 6 copias pueden congelar el navegador y el PC. \u00DAsalas solo en un PC muy fuerte. Si se congela, vuelva a 2 o 3.',
+      'engine.lbl': 'Motor',
+      'engine.19': 'Stockfish 19: m\u00E1s fuerte y unas 50\u00D7 m\u00E1s r\u00E1pido en las pruebas. Lectura r\u00E1pida en profundidad 12. Archivo de 1,8 MB.',
+      'engine.10': 'Stockfish 10: motor antiguo y m\u00E1s ligero (1,6 MB). Lectura r\u00E1pida en profundidad 6. \u00DAsalo en un PC d\u00E9bil o para comparar.',
       'set.log': 'Historial de versiones', 'set.back': 'Volver', 'log.here': 'actual',
       'th.ply': '#', 'th.move': 'Jugada', 'th.grade': 'Nota', 'th.loss': '\u0394',
       'table.empty': 'a\u00FAn no hay jugadas', 'table.failed': 'fall\u00F3',
@@ -337,9 +392,17 @@
       'set.trap': 'Pi\u00E9ger la dame',
       'set.upd': 'Version de l\u2019extension',
       'set.upd.warn': 'Chrome met l\u2019extension \u00E0 jour tout seul. Tampermonkey n\u2019est pas n\u00E9cessaire.',
-      'upd.title': 'Nouvelle version {from} \u2192 {to}', 'upd.body': 'Cliquez pour mettre \u00E0 jour.', 'upd.close': 'Fermer l\u2019avis',
+      'upd.title': 'Nouvelle mise \u00E0 jour disponible !', 'upd.body': 'Cliquez pour t\u00E9l\u00E9charger la nouvelle extension sur GitHub.', 'upd.close': 'Fermer l\u2019avis',
       'set.trap.warn': 'Si le bot sort la dame t\u00F4t, l\u2019indice l\u2019encercle : il attaque avec une pi\u00E8ce prot\u00E9g\u00E9e et ferme les cases de fuite.',
+      'set.force': 'forcer la prise de la dame',
+      'set.force.warn': 'Force la capture de la dame : ignore l\u2019attaque au roi, mais sans laisser notre pi\u00E8ce en prise.',
+      'force.label': 'Forcer la prise de la dame',
       'set.copies.warn': 'Si l\u2019ordinateur n\u2019a pas assez de c\u0153urs, le moteur ne marche pas bien. Sur un PC faible, utilisez 1 copie.',
+      'set.copies.warn5': 'Attention : 5 copies sont tr\u00E8s lourdes. \u00C0 utiliser seulement sur un PC puissant. Si \u00E7a bloque, revenez \u00E0 2 ou 3.',
+      'set.copies.warn6': 'Prudence : 6 copies peuvent bloquer le navigateur et le PC. \u00C0 utiliser seulement sur un PC tr\u00E8s puissant. Si \u00E7a bloque, revenez \u00E0 2 ou 3.',
+      'engine.lbl': 'Moteur',
+      'engine.19': 'Stockfish 19 : plus fort et environ 50\u00D7 plus rapide dans nos tests. Lecture rapide \u00E0 profondeur 12. Fichier de 1,8 Mo.',
+      'engine.10': 'Stockfish 10 : moteur ancien et plus l\u00E9ger (1,6 Mo). Lecture rapide \u00E0 profondeur 6. \u00C0 utiliser sur un PC faible ou pour comparer.',
       'set.log': 'Journal des versions', 'set.back': 'Retour', 'log.here': 'actuelle',
       'th.ply': '#', 'th.move': 'Coup', 'th.grade': 'Note', 'th.loss': '\u0394',
       'table.empty': 'aucun coup pour le moment', 'table.failed': '\u00E9chec',
@@ -401,9 +464,17 @@
       'set.trap': 'Поймать ферзя',
       'set.upd': 'Версия расширения',
       'set.upd.warn': 'Chrome сам обновляет расширение. Tampermonkey не нужен.',
-      'upd.title': 'Новая версия {from} \u2192 {to}', 'upd.body': 'Нажмите, чтобы обновить.', 'upd.close': 'Закрыть уведомление',
+      'upd.title': 'Доступно обновление!', 'upd.body': 'Нажмите, чтобы скачать новую версию расширения на GitHub.', 'upd.close': 'Закрыть уведомление',
       'set.trap.warn': 'Если бот рано выводит ферзя, подсказка его окружает: атакует защищённой фигурой и закрывает поля отхода.',
+      'set.force': 'взять ферзя силой',
+      'set.force.warn': 'Заставляет взять ферзя: игнорирует атаку на короля, но не вешает нашу фигуру.',
+      'force.label': 'Взять ферзя силой',
       'set.copies.warn': 'Если в компьютере мало ядер, движок работает плохо. На слабом ПК ставьте 1 копию.',
+      'set.copies.warn5': 'Внимание: 5 копий — это очень тяжело. Только для сильного ПК. Если зависнет, вернитесь к 2 или 3.',
+      'set.copies.warn6': 'Осторожно: 6 копий могут зависнуть браузер и ПК. Только для очень сильного ПК. Если зависнет, вернитесь к 2 или 3.',
+      'engine.lbl': 'Движок',
+      'engine.19': 'Stockfish 19: сильнее и примерно в 50 раз быстрее в наших тестах. Быстрое чтение на глубине 12. Файл 1,8 МБ.',
+      'engine.10': 'Stockfish 10: старый и более лёгкий движок (1,6 МБ). Быстрое чтение на глубине 6. Для слабого ПК или для сравнения.',
       'set.log': 'История версий', 'set.back': 'Назад', 'log.here': 'текущая',
       'th.ply': '#', 'th.move': 'Ход', 'th.grade': 'Оценка', 'th.loss': '\u0394',
       'table.empty': 'ходов пока нет', 'table.failed': 'ошибка',
@@ -465,9 +536,17 @@
       'set.trap': 'वज़ीर फँसाएँ',
       'set.upd': 'एक्सटेंशन वर्ज़न',
       'set.upd.warn': 'Chrome एक्सटेंशन को खुद अपडेट रखता है। Tampermonkey की ज़रूरत नहीं।',
-      'upd.title': 'नई वर्ज़न {from} \u2192 {to}', 'upd.body': 'अपडेट करने के लिए क्लिक करें।', 'upd.close': 'सूचना बंद करें',
+      'upd.title': 'नया अपडेट उपलब्ध है!', 'upd.body': 'GitHub पर नया एक्सटेंशन डाउनलोड करने के लिए क्लिक करें।', 'upd.close': 'सूचना बंद करें',
       'set.trap.warn': 'अगर बॉट जल्दी वज़ीर निकाले, संकेत उसे घेरता है: सुरक्षित मोहरे से हमला करता है और भागने की खानें बंद करता है।',
+      'set.force': 'ज़बरदस्ती वज़ीर लें',
+      'set.force.warn': 'वज़ीर को पकड़ने के लिए मजबूर करता है: राजा पर हमले को नज़रअंदाज़ करता है, लेकिन हमारा मोहरा नहीं छोड़ता।',
+      'force.label': 'ज़बरदस्ती वज़ीर लें',
       'set.copies.warn': 'कंप्यूटर में पर्याप्त कोर न हों तो इंजन ठीक से काम नहीं करेगा। कमजोर पीसी पर 1 कॉपी रखें।',
+      'set.copies.warn5': 'चेतावनी: 5 कॉपी बहुत भारी हैं। सिर्फ़ मज़बूत पीसी पर इस्तेमाल करें। अटक जाए तो 2 या 3 पर लौटें।',
+      'set.copies.warn6': 'सावधान: 6 कॉपी ब्राउज़र और पीसी को अटका सकती हैं। सिर्फ़ बहुत मज़बूत पीसी पर इस्तेमाल करें। अटक जाए तो 2 या 3 पर लौटें।',
+      'engine.lbl': 'इंजन',
+      'engine.19': 'Stockfish 19: हमारे टेस्ट में ज़्यादा मज़बूत और लगभग 50\u00D7 तेज़। तेज़ पढ़ाई गहराई 12 पर। फ़ाइल 1.8 MB।',
+      'engine.10': 'Stockfish 10: पुराना और हल्का इंजन (1.6 MB)। तेज़ पढ़ाई गहराई 6 पर। कमज़ोर पीसी या तुलना के लिए।',
       'set.log': 'संस्करण लॉग', 'set.back': 'वापस', 'log.here': 'वर्तमान',
       'th.ply': '#', 'th.move': 'चाल', 'th.grade': 'रेटिंग', 'th.loss': '\u0394',
       'table.empty': 'अभी कोई चाल नहीं', 'table.failed': 'विफल',
@@ -1299,6 +1378,31 @@
       return { uci: best, reason: knightMate ? t('why.knightMate') : t('why.mate') };
     }
 
+    // Forcar pegar rainha: captura a dama mesmo ignorando o ataque ao rei, mas sem pendurar peça nossa.
+    if (opts && opts.forceQueen && pieces) {
+      let pick = null; let pickScore = -Infinity;
+      for (const cand of candidates) {
+        const tinfo = queenTrap(pieces, cand.move || best, state.turn);
+        if (!tinfo || !tinfo.captures) continue;
+        if (tinfo.hanging) continue;
+        // Nao pode dar a nossa rainha: apos o lance, nossa rainha nao pode ficar pendurada.
+        const afterMap = applyMove(pieces, (cand.move || best).slice(0, 2), (cand.move || best).slice(2, 4), (cand.move || best)[4] || null);
+        const myQueen = state.turn === 'w' ? 'Q' : 'q';
+        let ourQueenSq = null;
+        for (const [sq, pc] of afterMap) if (pc === myQueen) { ourQueenSq = sq; break; }
+        if (ourQueenSq && isAttacked(afterMap, ourQueenSq, other(state.turn)) && !isAttacked(afterMap, ourQueenSq, state.turn)) continue;
+        const sc = scoreToCp(cand);
+        if (sc > pickScore) { pick = { cand, tinfo }; pickScore = sc; }
+      }
+      if (pick) {
+        return {
+          uci: pick.cand.move || best,
+          reason: t('why.wins', { piece: t('piece.q') }),
+          label: t('force.label')
+        };
+      }
+    }
+
     // Bot\u00E3o Prender rainha: com a dama do bot fora de casa cedo, a dica cerca a dama.
     if (opts && opts.trapQueen && pieces && queenOutEarly(pieces, state.turn)) {
       let pick = null;
@@ -1434,6 +1538,73 @@
   // Cada c\u00F3pia do motor usa o mesmo blob (sem baixar o wasm de novo).
   const blobUrlCache = new Map();
 
+  // Ponte para o documento offscreen da extensao. A CSP da pagina do ChessKid
+  // bloqueia new Worker(blob:...), entao o Stockfish roda no offscreen
+  // (chrome-extension://) e as linhas UCI voltam por uma porta longa
+  // (content <-> background <-> offscreen), pois sendMessage de pagina da
+  // extensao nao e entregue a content scripts.
+  const ENGINE_BRIDGE_PREFIX = 'e' + Math.random().toString(36).slice(2, 10) + '-';
+  let engineSeq = 0;
+  const engineBridges = new Map(); // id -> Engine
+  const engineSpawnWaiters = new Map(); // id -> { resolve, reject }
+  let enginePort = null;
+  let enginePortDead = false;
+
+  function sendRuntimeMessage(msg) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(msg, (res) => { void chrome.runtime.lastError; resolve(res || null); });
+      } catch (e) { resolve(null); }
+    });
+  }
+  function ensureOffscreenDoc() {
+    return sendRuntimeMessage({ type: 'ensureOffscreen' });
+  }
+  function getEnginePort() {
+    if (!EXT_API || !chrome.runtime.connect || enginePortDead) return null;
+    if (enginePort) return enginePort;
+    try {
+      enginePort = chrome.runtime.connect({ name: 'cka-engine' });
+    } catch (e) {
+      enginePortDead = true;
+      return null;
+    }
+    enginePort.onMessage.addListener((msg) => {
+      if (!msg) return;
+      if (msg.type === 'engineSpawnResult') {
+        const waiter = engineSpawnWaiters.get(msg.id);
+        if (waiter) {
+          engineSpawnWaiters.delete(msg.id);
+          if (msg.ok) waiter.resolve(true);
+          else waiter.reject(new Error(msg.error || 'offscreen nao respondeu'));
+        }
+        return;
+      }
+      if (msg.type !== 'engineLine' && msg.type !== 'engineError') return;
+      const eng = engineBridges.get(msg.id);
+      if (!eng) return;
+      if (msg.type === 'engineLine') {
+        if (typeof msg.line === 'string' && msg.line) eng._onWorkerLine(msg.line);
+      } else {
+        eng.die(msg.message || 'erro no Stockfish');
+      }
+    });
+    enginePort.onDisconnect.addListener(() => {
+      enginePortDead = true;
+      enginePort = null;
+      for (const waiter of engineSpawnWaiters.values()) {
+        waiter.reject(new Error('ponte do motor caiu'));
+      }
+      engineSpawnWaiters.clear();
+    });
+    return enginePort;
+  }
+  function enginePortPost(msg) {
+    const port = getEnginePort();
+    if (!port) return false;
+    try { port.postMessage(msg); return true; } catch (e) { return false; }
+  }
+
   class Engine {
     constructor() {
       this.worker = null;
@@ -1448,6 +1619,12 @@
       this.source = null;
       this.label = null;
       this.quickDepth = 6;
+      this.engineId = null;
+    }
+
+    _onWorkerLine(line) {
+      if (this.onProbe) this.onProbe(line);
+      if (this.onLine) this.onLine(line);
     }
 
     post(cmd) {
@@ -1461,6 +1638,47 @@
     }
 
     async spawn(src) {
+      if (EXT_API) {
+        const port = getEnginePort();
+        if (port) {
+          try {
+            await ensureOffscreenDoc();
+            const id = ENGINE_BRIDGE_PREFIX + (++engineSeq);
+            this.engineId = id;
+            engineBridges.set(id, this);
+            const spawned = new Promise((resolve, reject) => {
+              engineSpawnWaiters.set(id, { resolve, reject });
+              // Se o offscreen nao responder, nao trava a partida: cai pro local.
+              setTimeout(() => {
+                if (engineSpawnWaiters.delete(id)) reject(new Error('timeout do offscreen'));
+              }, 30000);
+            });
+            if (!enginePortPost({ type: 'engineSpawn', id, src })) {
+              engineSpawnWaiters.delete(id);
+              throw new Error('ponte do motor indisponivel');
+            }
+            await spawned;
+            const self = this;
+            return {
+              _remoteId: id,
+              postMessage(cmd) { enginePortPost({ type: 'enginePost', id, cmd }); },
+              terminate() {
+                engineBridges.delete(id);
+                if (self.engineId === id) self.engineId = null;
+                enginePortPost({ type: 'engineTerminate', id });
+              }
+            };
+          } catch (e) {
+            if (this.engineId) engineBridges.delete(this.engineId);
+            this.engineId = null;
+            // cai para o caminho local abaixo se o offscreen falhar
+          }
+        }
+      }
+      return this._spawnLocal(src);
+    }
+
+    async _spawnLocal(src) {
       const srcKey = src.url || src.js || '';
       let workerUrl = blobUrlCache.get(srcKey);
       if (!workerUrl) {
@@ -1492,8 +1710,7 @@
       worker.onmessage = (e) => {
         const line = typeof e.data === 'string' ? e.data : (e.data && e.data.data) || '';
         if (typeof line !== 'string') return;
-        if (this.onProbe) this.onProbe(line);
-        if (this.onLine) this.onLine(line);
+        this._onWorkerLine(line);
       };
       // Sem isto, um worker que morre no meio da partida deixa a analise pendurada
       // para sempre e o painel nunca mais mostra dica, seta nem nota nova.
@@ -1531,7 +1748,7 @@
       if (rejectPending) rejectPending(new Error('motor reiniciado'));
       if (oldWorker) { try { oldWorker.terminate(); } catch (e) { /* noop */ } }
       let lastErr = null;
-      for (const src of ENGINE_SOURCES) {
+      for (const src of engineSources()) {
         try {
           const worker = await this.spawn(src);
           this.worker = worker;
@@ -1761,7 +1978,7 @@
   };
 
   /* ------------------------------------------------------------------ *
-   * C\u00F3pias do motor (1 a 3 workers ao mesmo tempo)
+   * C\u00F3pias do motor (1 a 6 workers ao mesmo tempo)
    * ------------------------------------------------------------------ */
 
   const engines = [engine];
@@ -1769,7 +1986,7 @@
   const engineWaiters = [];
 
   function copiesWanted() {
-    return clamp(Math.round(settings.copies || 1), 1, 3);
+    return clamp(Math.round(settings.copies || 1), 1, 6);
   }
 
   function releaseEngine(eng) {
@@ -1804,6 +2021,29 @@
         engines[i] = null;
         break;
       }
+    }
+  }
+
+  // Troca de motor: derruba todas as cópias e religa com o motor novo.
+  async function restartEngines() {
+    for (let i = 1; i < engines.length; i++) {
+      const e = engines[i];
+      if (!e) continue;
+      e.onDie = null;
+      e.die('motor trocado');
+      engines[i] = null;
+    }
+    state.engineError = null;
+    try {
+      await engine.init();
+      lastProbeAt = 0;
+      render();
+      ensureExtras();
+      enqueueCurrent();
+    } catch (err) {
+      state.engineError = err;
+      render();
+      scheduleRecovery();
     }
   }
 
@@ -2415,6 +2655,9 @@
 #cka-panel .cka-drawbtn.is-risk:not(.is-on) .cka-drawdot { background: #fbbf24; }
 #cka-panel .cka-drawbtn.is-on { border-color: #fbbf24; background: rgba(251,191,36,.09); color: #fbbf24; }
 #cka-panel .cka-drawbtn.is-on .cka-drawdot { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.14); }
+#cka-panel .cka-drawbtn.is-force { border-color: #ef4444; background: rgba(239,68,68,.09); color: #ef4444; }
+#cka-panel .cka-drawbtn.is-force .cka-drawdot { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.16); }
+#cka-panel .cka-drawbtn.is-force:hover { border-color: #f87171; color: #fca5a5; }
 #cka-panel .cka-drawtag { margin-left: auto; font-size: 9px; letter-spacing: .5px; text-transform: uppercase; color: #fbbf24; }
 #cka-panel .cka-drawtag:empty { display: none; }
 #cka-panel .cka-drawwarn {
@@ -2474,7 +2717,14 @@
 }
 #cka-panel .cka-copy:hover { color: #fff; border-color: rgba(255,255,255,.22); }
 #cka-panel .cka-copy.is-on { border-color: #22d3ee; color: #22d3ee; background: rgba(34,211,238,.08); }
+#cka-panel .cka-copy.is-auto { border-color: rgba(251,191,36,.45); color: #fbbf24; }
+#cka-panel .cka-copy.is-auto.is-on { border-color: #fbbf24; color: #fbbf24; background: rgba(251,191,36,.12); }
+#cka-panel .cka-copy.is-danger { border-color: rgba(239,68,68,.45); color: #f87171; }
+#cka-panel .cka-copy.is-danger.is-on { border-color: #ef4444; color: #ef4444; background: rgba(239,68,68,.12); }
 #cka-panel .cka-set-warn { font-size: 9.5px; color: #7c8598; line-height: 1.35; margin-top: -4px; }
+#cka-panel .cka-set-warn[hidden] { display: none; }
+#cka-panel .cka-set-warn.is-auto { color: #fbbf24; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.28); border-radius: 7px; padding: 5px 7px; }
+#cka-panel .cka-set-warn.is-danger { color: #fca5a5; background: rgba(239,68,68,.09); border: 1px solid rgba(239,68,68,.34); border-radius: 7px; padding: 5px 7px; }
 #cka-panel .cka-url {
   width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 6px 8px;
   border-radius: 7px; border: 1px solid rgba(255,255,255,.10);
@@ -2608,12 +2858,126 @@
 }
 #cka-consent button:hover { background: #67e8f9; }
 
+/* Aviso de atualizacao: pilula arredondada no topo, com barra branca de 60 s. */
+#cka-upd {
+  position: fixed; top: 14px; left: 50%; z-index: 2147483600;
+  width: max-content; max-width: min(92vw, 430px);
+  padding: 11px 42px 13px 14px; border-radius: 18px; overflow: hidden;
+  background: rgba(12,18,26,.97); color: #e8eef7;
+  border: 1px solid rgba(74,222,128,.38);
+  box-shadow: 0 16px 40px rgba(0,0,0,.42);
+  font: 500 12px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  cursor: pointer; opacity: 0;
+  transform: translateX(-50%) translateY(-8px);
+  animation: cka-upd-in .28s ease forwards;
+}
+#cka-upd.is-out { animation: cka-upd-out .25s ease forwards; }
+#cka-upd .cka-upd-head { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; }
+#cka-upd .cka-upd-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+  background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.18);
+}
+#cka-upd .cka-upd-title { font-size: 12.5px; font-weight: 800; letter-spacing: .2px; color: #fff; }
+#cka-upd .cka-upd-body { font-size: 11px; color: #9fb0c4; }
+#cka-upd .cka-upd-x {
+  position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: #7d8ba0;
+  font-size: 15px; line-height: 1; cursor: pointer;
+}
+#cka-upd .cka-upd-x:hover { background: rgba(255,255,255,.09); color: #fff; }
+#cka-upd .cka-upd-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: #fff; transform-origin: right center;
+  animation: cka-upd-shrink 60s linear forwards;
+}
+@keyframes cka-upd-in { to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes cka-upd-out { to { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
+@keyframes cka-upd-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 `;
 
   let panel, elStatus, elEvalFill, elEvalNum, elHint, elRows, elStats, elDepth, elHintToggle, elDot, elStyles;
-  let elDraw, elDrawTag, elDrawWarn, elCopies;
+  let elDraw, elDrawTag, elDrawWarn, elCopies, elEngine;
   let syncSet = () => {};
   let renderLog = () => {};
+  let renderEnginePick = () => {};
+  let renderTrap = () => {};
+
+  /* ------------------------------------------------------------------ *
+   * Aviso de atualizacao (versao publicada no GitHub)
+   * ------------------------------------------------------------------ */
+
+  // version.json do repositorio: { "version": "1.7.3", "url": "..." }
+  const UPDATE_CHECK_URL = 'https://raw.githubusercontent.com/Damecotosito/chesskid-assistant/main/version.json';
+  const DOWNLOAD_URL = 'https://github.com/Damecotosito/chesskid-assistant';
+
+  let updateNotice = null;
+
+  function versionParts(v) {
+    return String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  }
+
+  function versionNewer(a, b) {
+    const pa = versionParts(a);
+    const pb = versionParts(b);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+    }
+    return false;
+  }
+
+  function closeUpdateNotice() {
+    const box = document.getElementById('cka-upd');
+    if (!box) return;
+    box.classList.add('is-out');
+    setTimeout(() => box.remove(), 260);
+  }
+
+  function paintUpdateNotice() {
+    const box = document.getElementById('cka-upd');
+    if (!box) return;
+    box.querySelector('.cka-upd-title').textContent = t('upd.title');
+    box.querySelector('.cka-upd-body').textContent = t('upd.body');
+    const x = box.querySelector('.cka-upd-x');
+    x.title = t('upd.close');
+    x.setAttribute('aria-label', t('upd.close'));
+  }
+
+  function showUpdateNotice(url) {
+    if (document.getElementById('cka-upd')) return;
+    const box = document.createElement('div');
+    box.id = 'cka-upd';
+    box.setAttribute('role', 'status');
+    box.innerHTML = '<button type="button" class="cka-upd-x">\u00D7</button>' +
+      '<div class="cka-upd-head"><span class="cka-upd-dot"></span>' +
+      '<span class="cka-upd-title"></span></div>' +
+      '<div class="cka-upd-body"></div><i class="cka-upd-bar"></i>';
+    document.body.appendChild(box);
+    updateNotice = { url: url };
+    paintUpdateNotice();
+    box.addEventListener('click', (e) => {
+      if (e.target.closest('.cka-upd-x')) { closeUpdateNotice(); return; }
+      try { window.open(updateNotice.url, '_blank', 'noopener'); } catch (err) { /* ignora */ }
+      closeUpdateNotice();
+    });
+    box.querySelector('.cka-upd-bar').addEventListener('animationend', closeUpdateNotice);
+  }
+
+  async function checkUpdate() {
+    let data = null;
+    try {
+      const r = await fetch(UPDATE_CHECK_URL, { cache: 'no-store' });
+      if (!r.ok) return;
+      data = await r.json();
+    } catch (e) { return; }
+    const remote = String((data && data.version) || '').trim();
+    if (!remote || !versionNewer(remote, CURRENT_VERSION)) return;
+    try {
+      const seen = 'cka:upd:' + remote;
+      if (sessionStorage.getItem(seen)) return;
+      sessionStorage.setItem(seen, '1');
+    } catch (e) { /* sem sessionStorage: mostra mesmo assim */ }
+    showUpdateNotice((data && data.url) || DOWNLOAD_URL);
+  }
 
   function buildPanel() {
     const style = document.createElement('style');
@@ -2648,13 +3012,17 @@
             <div class="cka-set-label" id="cka-copies-lbl">C\u00F3pias do motor</div>
             <div class="cka-copies" id="cka-copies"></div>
             <div class="cka-set-warn" id="cka-copies-warn">Se o computador n\u00E3o tiver n\u00FAcleos suficientes, o motor n\u00E3o funciona bem. Em PCs fracos, use 1 c\u00F3pia.</div>
+            <div class="cka-set-warn is-auto" id="cka-copies-warn5" hidden>Aviso: 5 c\u00F3pias pesam muito. Use s\u00F3 em PC forte. Se travar, baixe para 2 ou 3.</div>
+            <div class="cka-set-warn is-danger" id="cka-copies-warn6" hidden>Cuidado: 6 c\u00F3pias podem travar o navegador e o PC. Use s\u00F3 em PC muito forte. Se travar, volte para 2 ou 3.</div>
+            <div class="cka-set-label" id="cka-engine-lbl">Motor</div>
+            <div class="cka-copies" id="cka-engine"></div>
             <div class="cka-set-label" id="cka-upd-lbl">Vers\u00E3o da extens\u00E3o</div>
-            <input type="text" id="cka-upd-url" class="cka-url" spellcheck="false" readonly tabindex="-1" aria-readonly="true" value="v1.7.1">
+            <input type="text" id="cka-upd-url" class="cka-url" spellcheck="false" readonly tabindex="-1" aria-readonly="true" value="v1.7.8">
             <div class="cka-set-warn" id="cka-upd-warn">O Chrome mant\u00E9m a extens\u00E3o atualizada sozinho. N\u00E3o precisa do Tampermonkey.</div>
             <button type="button" class="cka-logbtn" id="cka-log-open">
-              <span id="cka-log-lbl">Log de vers\u00F5es</span><span class="cka-logcur">v1.7.1</span><span class="cka-logchev">\u203A</span>
+              <span id="cka-log-lbl">Log de vers\u00F5es</span><span class="cka-logcur">v1.7.8</span><span class="cka-logchev">\u203A</span>
             </button>
-            <div class="cka-set-foot" id="cka-set-foot">v1.7.1</div>
+            <div class="cka-set-foot" id="cka-set-foot">v1.7.8</div>
           </div>
           <div id="cka-set-log" hidden>
             <div class="cka-set-head">
@@ -2720,6 +3088,7 @@
     elDrawTag = panel.querySelector('#cka-drawtag');
     elDrawWarn = panel.querySelector('#cka-drawwarn');
     elCopies = panel.querySelector('#cka-copies');
+    elEngine = panel.querySelector('#cka-engine');
 
     // Impede que cliques no painel cheguem ao tabuleiro, mas sem bloquear os controles:
     // na captura só isolamos o que não é controle; no bubble, tudo para antes de body/document.
@@ -2753,11 +3122,25 @@
     });
     elDraw.classList.toggle('is-on', settings.avoidDraw);
     const elTrap = panel.querySelector('#cka-trap');
+    renderTrap = () => {
+      if (!elTrap) return;
+      elTrap.classList.remove('is-on', 'is-force');
+      const txt = elTrap.querySelector('#cka-trap-txt');
+      if (settings.trapQueen === 1) {
+        elTrap.classList.add('is-on');
+        if (txt) txt.textContent = t('set.trap');
+      } else if (settings.trapQueen === 2) {
+        elTrap.classList.add('is-force');
+        if (txt) txt.textContent = t('set.force');
+      } else {
+        if (txt) txt.textContent = t('set.trap');
+      }
+    };
     if (elTrap) {
-      elTrap.classList.toggle('is-on', settings.trapQueen);
+      renderTrap();
       elTrap.addEventListener('click', () => {
-        settings.trapQueen = !settings.trapQueen;
-        elTrap.classList.toggle('is-on', settings.trapQueen);
+        settings.trapQueen = (settings.trapQueen + 1) % 3;
+        renderTrap();
         saveSettings();
         render();
       });
@@ -2802,23 +3185,52 @@
       if (!engine.ready) scheduleRecovery();
     });
 
-    // cópias do motor: 1, 2 ou 3 botões
+    // cópias do motor: 1 a 6 botões (5 amarelo, 6 vermelho)
     function renderCopies() {
       if (!elCopies) return;
-      elCopies.innerHTML = [1, 2, 3].map((n) =>
-        `<button type="button" class="cka-copy${n === copiesWanted() ? ' is-on' : ''}" data-copies="${n}">${n}</button>`
-      ).join('');
+      const current = copiesWanted();
+      elCopies.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => {
+        const level = n === 5 ? ' is-auto' : n === 6 ? ' is-danger' : '';
+        const title = n === 5 ? t('set.copies.warn5') : n === 6 ? t('set.copies.warn6') : t('set.copies.warn');
+        return `<button type="button" class="cka-copy${level}${n === current ? ' is-on' : ''}" data-copies="${n}" title="${String(title).replace(/"/g, '&quot;')}">${n}</button>`;
+      }).join('');
+      const warn = panel.querySelector('#cka-copies-warn');
+      const warn5 = panel.querySelector('#cka-copies-warn5');
+      const warn6 = panel.querySelector('#cka-copies-warn6');
+      if (warn) warn.hidden = current === 5 || current === 6;
+      if (warn5) warn5.hidden = current !== 5;
+      if (warn6) warn6.hidden = current !== 6;
     }
     renderCopies();
     if (elCopies) {
       elCopies.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-copies]');
         if (!btn) return;
-        settings.copies = clamp(+btn.dataset.copies, 1, 3);
+        settings.copies = clamp(+btn.dataset.copies, 1, 6);
         saveSettings();
         renderCopies();
         dropExtraEngines();
         ensureExtras();
+      });
+    }
+
+    // motor: Stockfish 19 ou 10. O title de cada botao explica a diferenca no hover.
+    renderEnginePick = () => {
+      if (!elEngine) return;
+      const esc = (s) => String(s).replace(/"/g, '&quot;');
+      elEngine.innerHTML = ['19', '10'].map((id) =>
+        `<button type="button" class="cka-copy${settings.engine === id ? ' is-on' : ''}" data-engine="${id}" title="${esc(t('engine.' + id))}">Stockfish ${id}</button>`
+      ).join('');
+    };
+    renderEnginePick();
+    if (elEngine) {
+      elEngine.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-engine]');
+        if (!btn || btn.dataset.engine === settings.engine) return;
+        settings.engine = btn.dataset.engine;
+        saveSettings();
+        renderEnginePick();
+        restartEngines();
       });
     }
 
@@ -2934,12 +3346,18 @@
     set(panel.querySelector('#cka-set-lang-lbl'), t('set.lang'));
     set(panel.querySelector('#cka-upd-lbl'), t('set.upd'));
     set(panel.querySelector('#cka-upd-warn'), t('set.upd.warn'));
-    set(panel.querySelector('#cka-trap-txt'), t('set.trap'));
+    paintUpdateNotice();
+    renderTrap();
     set(panel.querySelector('#cka-trap-warn'), t('set.trap.warn'));
     const trapBtn = panel.querySelector('#cka-trap');
-    if (trapBtn) trapBtn.title = t('set.trap.warn');
+    if (trapBtn) trapBtn.title = settings.trapQueen === 2 ? t('set.force.warn') : t('set.trap.warn');
     set(panel.querySelector('#cka-copies-lbl'), t('set.copies'));
     set(panel.querySelector('#cka-copies-warn'), t('set.copies.warn'));
+    set(panel.querySelector('#cka-copies-warn5'), t('set.copies.warn5'));
+    set(panel.querySelector('#cka-copies-warn6'), t('set.copies.warn6'));
+    renderCopies();
+    set(panel.querySelector('#cka-engine-lbl'), t('engine.lbl'));
+    renderEnginePick();
     const setBack = panel.querySelector('#cka-set-back');
     if (setBack) setBack.setAttribute('aria-label', t('set.close'));
     set(panel.querySelector('#cka-log-lbl'), t('set.log'));
@@ -3271,9 +3689,10 @@
     if (settings.showHint) {
       if (ev && ev.best) {
         suggestion = styleSuggestion(ev, state.pieces, settings.style, {
-          avoidDraw: settings.avoidDraw,
-          trapQueen: settings.trapQueen,
-          castling: state.castling
+                     avoidDraw: settings.avoidDraw,
+           trapQueen: settings.trapQueen === 1,
+           forceQueen: settings.trapQueen === 2,
+           castling: state.castling
         });
         const move = (suggestion && suggestion.uci) || ev.best;
         const label = (suggestion && suggestion.label) || styleLabel(settings.style);
@@ -3342,6 +3761,21 @@
       ${line(t('stats.white'), s.w, '\u26AA')}
       ${line(t('stats.black'), s.b, '\u26AB')}
     `;
+
+    // Extensao: badge no icone + painel lateral + notificacao de fim de partida.
+    try {
+      if (chrome && chrome.runtime && chrome.runtime.sendMessage) {
+        const badgeText = totalMiss > 0 ? String(totalMiss) : (totalHits > 0 ? String(totalHits) : '');
+        const badgeColor = totalMiss > totalHits ? '#ef4444' : '#22c55e';
+        chrome.runtime.sendMessage({ type: 'setBadge', text: badgeText, color: badgeColor }).catch(() => {});
+        if (suggestion && suggestion.uci) {
+          const move = uciToPretty((suggestion && suggestion.uci) || (ev && ev.best));
+          const note = (suggestion && suggestion.label) || '';
+          const reason = suggestion && suggestion.reason ? suggestion.reason : '';
+          chrome.runtime.sendMessage({ type: 'analysisUpdate', move: move, note: note, reason: reason }).catch(() => {});
+        }
+      }
+    } catch (e) { /* ignora */ }
   }
 
   function uciToPretty(uci) {
@@ -3360,29 +3794,46 @@
    * Configurações persistidas
    * ------------------------------------------------------------------ */
 
-  function loadSettings() {
-    try {
-      const raw = localStorage.getItem('cka:settings');
-      if (!raw) return;
-      const saved = JSON.parse(raw);
-      if (saved && typeof saved === 'object') {
-        if ([8, 10, 12, 14, 16].includes(saved.depth)) settings.depth = saved.depth;
-        if (typeof saved.showHint === 'boolean') settings.showHint = saved.showHint;
-        if (typeof saved.minimized === 'boolean') settings.minimized = saved.minimized;
-        if (typeof saved.avoidDraw === 'boolean') settings.avoidDraw = saved.avoidDraw;
-        if (typeof saved.trapQueen === 'boolean') settings.trapQueen = saved.trapQueen;
-        if (LANGS.some((l) => l.id === saved.lang)) settings.lang = saved.lang;
-        if (STYLES.some((s) => s.id === saved.style)) settings.style = saved.style;
-        if (saved.pos && typeof saved.pos.left === 'number' && typeof saved.pos.top === 'number') settings.pos = saved.pos;
-        if ([1, 2, 3].includes(saved.copies)) settings.copies = saved.copies;
-      }
-    } catch (e) { /* ignora */ }
+  function applySettings(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    if ([8, 10, 12, 14, 16].includes(saved.depth)) settings.depth = saved.depth;
+    if (typeof saved.showHint === 'boolean') settings.showHint = saved.showHint;
+    if (typeof saved.minimized === 'boolean') settings.minimized = saved.minimized;
+    if (typeof saved.avoidDraw === 'boolean') settings.avoidDraw = saved.avoidDraw;
+    if (typeof saved.trapQueen === 'boolean') settings.trapQueen = saved.trapQueen ? 1 : 0;
+    else if ([0, 1, 2].includes(saved.trapQueen)) settings.trapQueen = saved.trapQueen;
+    if (saved.engine === '10' || saved.engine === '19') settings.engine = saved.engine;
+    if (LANGS.some((l) => l.id === saved.lang)) settings.lang = saved.lang;
+    if (STYLES.some((s) => s.id === saved.style)) settings.style = saved.style;
+    if (saved.pos && typeof saved.pos.left === 'number' && typeof saved.pos.top === 'number') settings.pos = saved.pos;
+    if ([1, 2, 3, 4, 5, 6].includes(saved.copies)) settings.copies = saved.copies;
     lang = settings.lang || detectLang();
     L = STR[lang] || STR.en;
   }
 
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem('cka:settings');
+      if (raw) applySettings(JSON.parse(raw));
+    } catch (e) { /* ignora */ }
+    if (!lang) { lang = settings.lang || detectLang(); L = STR[lang] || STR.en; }
+    // sincroniza com chrome.storage.sync (opcoes da extensao)
+    try {
+      if (chrome && chrome.storage && chrome.storage.sync) {
+        chrome.storage.sync.get('ckaSettings', (res) => {
+          if (res && res.ckaSettings) { applySettings(res.ckaSettings); try { renderPanel && renderPanel(); } catch (e) {} }
+        });
+      }
+    } catch (e) { /* ignora */ }
+  }
+
   function saveSettings() {
     try { localStorage.setItem('cka:settings', JSON.stringify(settings)); } catch (e) { /* ignora */ }
+    try {
+      if (chrome && chrome.runtime && chrome.runtime.sendMessage) {
+        chrome.runtime.sendMessage({ type: 'syncSettings', settings: settings }).catch(() => {});
+      }
+    } catch (e) { /* ignora */ }
   }
 
   /* ------------------------------------------------------------------ *
@@ -3417,6 +3868,21 @@
     }
     const board = findBoard();
     if (board !== state.boardEl) {
+      // Fim de partida: o tabuleiro sumiu depois de uma partida.
+      if (!board && state.boardEl && state.history && state.history.length) {
+        try {
+          const s = computeStats();
+          const totalHits = s.w.hits + s.b.hits;
+          const totalMiss = s.w.misses + s.b.misses;
+          if (chrome && chrome.runtime && chrome.runtime.sendMessage) {
+            chrome.runtime.sendMessage({
+              type: 'notify',
+              title: 'ChessKid Assistant',
+              message: 'Partida encerrada. Acertos: ' + totalHits + '  Erros: ' + totalMiss
+            }).catch(() => {});
+          }
+        } catch (e) { /* ignora */ }
+      }
       state.boardEl = board;
       state.booted = false;
       state.pieces = null;
@@ -3432,10 +3898,32 @@
 
   async function start() {
     loadSettings();
+    // Mensagens da extensao (opcoes, atalho).
+    try {
+      if (chrome && chrome.runtime && chrome.runtime.onMessage) {
+        chrome.runtime.onMessage.addListener((msg) => {
+          if (!msg || !msg.type) return;
+          if (msg.type === 'settingsUpdated' && msg.settings) {
+            applySettings(msg.settings);
+            try { saveSettings(); } catch (e) {}
+            try { renderPanel && renderPanel(); } catch (e) {}
+            try { render && render(); } catch (e) {}
+          }
+          if (msg.type === 'togglePanel') {
+            try {
+              const p = document.getElementById('cka-panel');
+              if (p) p.style.display = (p.style.display === 'none' ? '' : 'none');
+            } catch (e) {}
+          }
+        });
+      }
+    } catch (e) { /* ignora */ }
     loadEvalStore();
     buildPanel();
     showDisclaimer();
     render();
+    checkUpdate();
+    setInterval(checkUpdate, 6 * 60 * 60 * 1000);
     setInterval(poll, 200);
     poll();
 

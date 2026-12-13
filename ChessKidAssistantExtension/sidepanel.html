@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<title>ChessKid Assistente</title>
+<style>
+  body { font: 13px/1.5 system-ui, sans-serif; background:#12141a; color:#ddd; margin:0; padding:16px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  .line { margin:6px 0; }
+  .muted { color:#9aa4b2; font-size:12px; }
+  .move { font-size:22px; font-weight:700; color:#22d3ee; }
+</style>
+</head>
+<body>
+  <h2>ChessKid Assistente</h2>
+  <p class="muted">Abra uma partida no ChessKid para ver a análise aqui.</p>
+  <div class="line">Último lance: <span id="sp-move" class="move">—</span></div>
+  <div class="line">Nota: <span id="sp-note">—</span></div>
+  <div class="line">Motivo: <span id="sp-reason">—</span></div>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
