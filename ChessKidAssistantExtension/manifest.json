@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "ChessKid Assistente - Stockfish 19",
+  "short_name": "ChessKid Assistente",
+  "version": "1.7.1",
+  "description": "Painel com o melhor lance do Stockfish 19, a nota de cada lance e sua precisao no ChessKid. O motor roda dentro da extensao, sem CDN.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "ChessKid Assistente",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chesskid.com/*",
+        "https://*.chesskid.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["engine/*"],
+      "matches": [
+        "https://chesskid.com/*",
+        "https://*.chesskid.com/*"
+      ]
+    }
+  ]
+}
