@@ -13,7 +13,7 @@
    * ------------------------------------------------------------------ */
 
   const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const CURRENT_VERSION = '1.7.8';
+  const CURRENT_VERSION = '1.7.10';
   const FILES = 'abcdefgh';
 
   // Pasta do motor: dentro da extensao vira chrome-extension://<id>/engine/.
@@ -117,6 +117,8 @@
 
   // Historico de versoes mostrado no Log das configuracoes.
   const VERSION_LOG = [
+    { v: '1.7.10', notes: ['O estilo Sacrif\u00EDcio agora acha o brilhante de verdade: olha as 5 melhores linhas do motor, exige entrega de pe\u00E7a (bispo, cavalo, torre ou dama) com mate \u00E0 vista, xeque ou press\u00E3o forte no rei, e s\u00F3 aceita se o motor confirma o lance (no m\u00E1ximo 0,4 pe\u00E3o do melhor, ou 1,0 se voc\u00EA j\u00E1 est\u00E1 ganhando).', 'A dica mostra s\u00F3 o sacrif\u00EDcio e a seta aponta ele. Se n\u00E3o houver entrega segura na posi\u00E7\u00E3o, a dica volta para o melhor lance. Nunca entrega a sua dama de gra\u00E7a.'] },
+    { v: '1.7.9', notes: ['Estilo Sacrif\u00EDcio mais seguro: a dica s\u00F3 entrega pe\u00E7a quando o lance tem xeque ou press\u00E3o forte no rei e fica a no m\u00E1ximo 0,4 pe\u00E3o do melhor lance. Antes aceitava at\u00E9 1,5 pe\u00E3o pior e olhava s\u00F3 "chega perto do rei", o que dava entrega de gra\u00E7a.', 'A nota Brilhante (!!) agora exige que o sacrif\u00EDcio seja o melhor lance ou quase: antes valia com perda de at\u00E9 15% de chance de vit\u00F3ria.'] },
     { v: '1.7.8', notes: ['Copias do motor agora vao de 1 a 6: o botao 5 fica amarelo com aviso amarelo e o 6 fica vermelho com aviso vermelho, para avisar do peso alto.'] },
     { v: '1.7.7', notes: ['Correcao do erro de CSP que impedia o motor de subir em paginas do ChessKid (ex.: support.chesskid.com): o Stockfish agora roda em documento offscreen da extensao, fora da CSP da pagina.'] },
     { v: '1.7.6', notes: ['Agora e extensao de verdade: notificacao ao fim da partida, badge no icone com acertos/erros, pagina de opcoes (chrome://extensions), sincronizacao de configuracoes entre abas/computadores, atalho de teclado (Ctrl+Shift+Y) para mostrar/esconder o painel e painel lateral do Chrome.'] },
@@ -1299,6 +1301,38 @@
   // Escolhe, entre os lances bons do motor, o que combina com o estilo pedido.
   // Com opts.avoidDraw, antes corta o que fecha empate (3a repeticao, material
   // insuficiente) e, se o relogio dos 50 lances esta no fim, prefere zerar.
+  // Brilhante (!!) de verdade: entrega pelo menos um bispo/cavalo, o motor confirma
+  // que o lance continua sendo o melhor (ou quase) e existe continuação concreta:
+  // mate à vista, xeque ou pressão forte no rei. Sem isso é entrega à toa.
+  function pickBrilliantSacrifice(pieces, candidates, topScore, winning) {
+    if (!pieces || !candidates || !candidates.length) return null;
+    const margin = winning ? 100 : 40;
+    const myQueen = state.turn === 'w' ? 'Q' : 'q';
+    let pick = null;
+    let bestScore = -Infinity;
+    for (const cand of candidates) {
+      const uci = cand.move;
+      if (!uci) continue;
+      const mateNow = cand.mate != null && cand.mate > 0;
+      const cp = scoreToCp(cand);
+      if (!mateNow && cp < topScore - margin) continue;
+      const f = moveFeatures(pieces, uci);
+      if (!f || !f.sacMaterial) continue;
+      if (!mateNow && !f.check && f.pressure < 2) continue;
+      // não entrega a nossa dama de graça
+      const afterMap = applyMove(pieces, uci.slice(0, 2), uci.slice(2, 4), uci[4] || null);
+      let ourQueen = null;
+      for (const [sq, pc] of afterMap) if (pc === myQueen) { ourQueen = sq; break; }
+      if (ourQueen && isAttacked(afterMap, ourQueen, other(state.turn)) &&
+          !isAttacked(afterMap, ourQueen, state.turn)) continue;
+      // conta mais: mate, xeque, pressão no rei e tamanho da peça entregue
+      const s = (mateNow ? 20 : 0) + (f.check ? 6 : 0) + f.pressure * 1.5 +
+        f.sacValue * 2 - (cp < topScore ? 1.5 : 0);
+      if (s > bestScore) { bestScore = s; pick = cand; }
+    }
+    return pick;
+  }
+
   function styleSuggestion(analysis, pieces, style, opts) {
     if (!analysis || !analysis.best) return null;
     const best = analysis.best;
@@ -1312,7 +1346,7 @@
     const mateMine = analysis.mate == null ? null : (state.turn === 'w' ? analysis.mate : -analysis.mate);
     const winning = (mateMine != null && mateMine > 0) || cpMine >= 400;
     const tol = style === 'knight' && winning ? 300
-      : style === 'sacrifice' ? (winning ? 250 : 150)
+      : style === 'sacrifice' ? (winning ? 100 : 40)
       : 60;
     let pool = candidates.filter((c, i) => i === 0 || scoreToCp(c) >= topScore - tol);
 
@@ -1355,14 +1389,12 @@
       }
     }
 
-    // Estilo Sacrif\u00EDcio: se algum lance bom entrega pe\u00E7a perto do rei, fica s\u00F3 com esses.
-    // \u00C9 assim que a dica vira um brilhante de verdade, e n\u00E3o s\u00F3 um lance que pressiona.
+    // Estilo Sacrif\u00EDcio: a dica vira o brilhante. Procura a entrega de pe\u00E7a que o
+    // motor ainda aprova e que tem continua\u00E7\u00E3o concreta no rei. Se achar, a dica
+    // \u00E9 s\u00F3 essa e a seta aponta o sacrif\u00EDcio. Se n\u00E3o achar, segue o melhor lance.
     if (style === 'sacrifice' && pieces) {
-      const sacs = pool.filter((c) => {
-        const f = moveFeatures(pieces, c.move || best);
-        return f && f.sacMaterial && (f.check || f.pressure >= 2 || f.advancing);
-      });
-      if (sacs.length) pool = sacs;
+      const sac = pickBrilliantSacrifice(pieces, candidates, topScore, winning);
+      if (sac && pool.includes(sac)) pool = [sac];
     }
 
     const uciOf = (c) => (c && c.move) || best;
@@ -2212,7 +2244,9 @@
     const promise = (async () => {
       const eng = await acquireEngine();
       try {
-        const result = await eng.analyze(fen, depth, 3);
+        // 5 linhas candidatas: o estilo Sacrifício precisa ver mais lances para
+        // achar a entrega brilhante que também é boa de motor.
+        const result = await eng.analyze(fen, depth, 5);
         evalCache.set(key, result);
         trimEvalCache();
         saveEvalStore();
@@ -2487,7 +2521,7 @@
     // entrega material: peca em casa atacada e sem defesa, ou troca que perde material
     const gaveMaterial = feat.sacValue >= 3 ||
       (feat.isTrade && feat.captureValue + 1 < myValue);
-    if (!gaveMaterial || drop >= 15 || cpAfter <= -80) return false;
+    if (!gaveMaterial || drop > 6 || cpAfter <= -80) return false;
     if (feat.check || feat.pressure >= 2) return true;
     if (mateBefore != null && mateBefore > 0) return true;
     // Entrega forte com pressao 1 no rei: vale quando e o melhor lance (ou perde
@@ -2900,6 +2934,7 @@
   let syncSet = () => {};
   let renderLog = () => {};
   let renderEnginePick = () => {};
+  let renderCopies = () => {};
   let renderTrap = () => {};
 
   /* ------------------------------------------------------------------ *
@@ -3017,12 +3052,12 @@
             <div class="cka-set-label" id="cka-engine-lbl">Motor</div>
             <div class="cka-copies" id="cka-engine"></div>
             <div class="cka-set-label" id="cka-upd-lbl">Vers\u00E3o da extens\u00E3o</div>
-            <input type="text" id="cka-upd-url" class="cka-url" spellcheck="false" readonly tabindex="-1" aria-readonly="true" value="v1.7.8">
+            <input type="text" id="cka-upd-url" class="cka-url" spellcheck="false" readonly tabindex="-1" aria-readonly="true" value="v1.7.10">
             <div class="cka-set-warn" id="cka-upd-warn">O Chrome mant\u00E9m a extens\u00E3o atualizada sozinho. N\u00E3o precisa do Tampermonkey.</div>
             <button type="button" class="cka-logbtn" id="cka-log-open">
-              <span id="cka-log-lbl">Log de vers\u00F5es</span><span class="cka-logcur">v1.7.8</span><span class="cka-logchev">\u203A</span>
+              <span id="cka-log-lbl">Log de vers\u00F5es</span><span class="cka-logcur">v1.7.10</span><span class="cka-logchev">\u203A</span>
             </button>
-            <div class="cka-set-foot" id="cka-set-foot">v1.7.8</div>
+            <div class="cka-set-foot" id="cka-set-foot">v1.7.10</div>
           </div>
           <div id="cka-set-log" hidden>
             <div class="cka-set-head">
@@ -3186,7 +3221,7 @@
     });
 
     // cópias do motor: 1 a 6 botões (5 amarelo, 6 vermelho)
-    function renderCopies() {
+    renderCopies = () => {
       if (!elCopies) return;
       const current = copiesWanted();
       elCopies.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => {

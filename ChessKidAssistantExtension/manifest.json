@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ChessKid Assistente - Stockfish 19",
   "short_name": "ChessKid Assistente",
-  "version": "1.7.8",
+  "version": "1.7.10",
   "description": "Painel com o melhor lance do Stockfish 19, a nota de cada lance e sua precisao no ChessKid. O motor roda dentro da extensao, sem CDN.",
   "icons": {
     "16": "icons/icon16.png",

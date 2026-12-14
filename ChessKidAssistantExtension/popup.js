@@ -4,7 +4,7 @@
 
   const version = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest)
     ? chrome.runtime.getManifest().version
-    : '1.7.8';
+    : '1.7.10';
 
   const ver = document.getElementById('ver');
   if (ver) ver.textContent = 'v' + version;
