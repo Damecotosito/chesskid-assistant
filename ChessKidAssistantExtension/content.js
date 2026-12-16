@@ -13,7 +13,7 @@
    * ------------------------------------------------------------------ */
 
   const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  const CURRENT_VERSION = '1.7.10';
+  const CURRENT_VERSION = '1.7.12';
   const FILES = 'abcdefgh';
 
   // Pasta do motor: dentro da extensao vira chrome-extension://<id>/engine/.
@@ -95,6 +95,7 @@
     style: 'balanced',
     avoidDraw: false,
     trapQueen: false,
+    stalemate: false,
     engine: '19',
     lang: null,
     pos: null,
@@ -117,6 +118,8 @@
 
   // Historico de versoes mostrado no Log das configuracoes.
   const VERSION_LOG = [
+    { v: '1.7.12', notes: ['Revis\u00E3o do Stalemate: o bot\u00E3o n\u00E3o passa mais por cima do estilo Sacrif\u00EDcio (quando o Sacrif\u00EDcio acha um brilhante, a dica continua sendo o brilhante).', 'Com o Evite empates ligado, o lance do Stalemate n\u00E3o pode fechar a 3\u00AA repeti\u00E7\u00E3o nem cair em material insuficiente.', 'L\u00F3gica mais simples: saiu a checagem de mate dentro do c\u00E1lculo do afogamento.'] },
+    { v: '1.7.11', notes: ['Bot\u00E3o Stalemate nas configura\u00E7\u00F5es.', 'Perdendo de -3 a -4,5: a dica complica o jogo e procura xeque, sem entregar pe\u00E7a grande. A partir de -5: a dica entrega pe\u00E7as de prop\u00F3sito e trava o seu rei para buscar o empate por afogamento.'] },
     { v: '1.7.10', notes: ['O estilo Sacrif\u00EDcio agora acha o brilhante de verdade: olha as 5 melhores linhas do motor, exige entrega de pe\u00E7a (bispo, cavalo, torre ou dama) com mate \u00E0 vista, xeque ou press\u00E3o forte no rei, e s\u00F3 aceita se o motor confirma o lance (no m\u00E1ximo 0,4 pe\u00E3o do melhor, ou 1,0 se voc\u00EA j\u00E1 est\u00E1 ganhando).', 'A dica mostra s\u00F3 o sacrif\u00EDcio e a seta aponta ele. Se n\u00E3o houver entrega segura na posi\u00E7\u00E3o, a dica volta para o melhor lance. Nunca entrega a sua dama de gra\u00E7a.'] },
     { v: '1.7.9', notes: ['Estilo Sacrif\u00EDcio mais seguro: a dica s\u00F3 entrega pe\u00E7a quando o lance tem xeque ou press\u00E3o forte no rei e fica a no m\u00E1ximo 0,4 pe\u00E3o do melhor lance. Antes aceitava at\u00E9 1,5 pe\u00E3o pior e olhava s\u00F3 "chega perto do rei", o que dava entrega de gra\u00E7a.', 'A nota Brilhante (!!) agora exige que o sacrif\u00EDcio seja o melhor lance ou quase: antes valia com perda de at\u00E9 15% de chance de vit\u00F3ria.'] },
     { v: '1.7.8', notes: ['Copias do motor agora vao de 1 a 6: o botao 5 fica amarelo com aviso amarelo e o 6 fica vermelho com aviso vermelho, para avisar do peso alto.'] },
@@ -183,6 +186,9 @@
       'set.force': 'for\u00E7ar pegar rainha',
       'set.force.warn': 'For\u00E7a capturar a dama: ignora o ataque ao rei, mas sem pendurar pe\u00E7a nossa.',
       'force.label': 'For\u00E7ar pegar rainha',
+      'set.stalemate': 'Stalemate (afogar o bot)',
+      'set.stalemate.warn': 'Com voc\u00EA perdendo por 3 pe\u00F5es ou mais, a dica muda: de -3 a -4,5 ela complica e busca xeque; a partir de -5, entrega pe\u00E7as e trava o seu rei para buscar o empate por afogamento.',
+      'stale.label': 'Stalemate', 'why.stalemate': 'busca o afogamento', 'why.complicate': 'complica o jogo',
       'set.copies.warn': 'Se o computador n\u00E3o tiver n\u00FAcleos suficientes, o motor n\u00E3o funciona bem. Em PCs fracos, use 1 c\u00F3pia.',
       'set.copies.warn5': 'Aviso: 5 c\u00F3pias pesam muito. Use só em PC forte. Se travar, baixe para 2 ou 3.',
       'set.copies.warn6': 'Cuidado: 6 c\u00F3pias podem travar o navegador e o PC. Use só em PC muito forte. Se travar, volte para 2 ou 3.',
@@ -255,6 +261,9 @@
       'set.force': 'force take queen',
       'set.force.warn': 'Forces capturing the queen: ignores attacking the king, but without hanging our piece.',
       'force.label': 'Force take queen',
+      'set.stalemate': 'Stalemate (trap the bot)',
+      'set.stalemate.warn': 'When you are down 3 pawns or more, the hint changes: from -3 to -4.5 it complicates and looks for checks; from -5 on, it gives pieces and locks your king to look for a stalemate draw.',
+      'stale.label': 'Stalemate', 'why.stalemate': 'looks for stalemate', 'why.complicate': 'complicates the game',
       'set.copies.warn': 'If the computer has too few cores, the engine will not work well. On weak PCs, use 1 copy.',
       'set.copies.warn5': 'Warning: 5 copies are very heavy. Use only on a strong PC. If it freezes, go back to 2 or 3.',
       'set.copies.warn6': 'Caution: 6 copies can freeze the browser and the PC. Use only on a very strong PC. If it freezes, go back to 2 or 3.',
@@ -327,6 +336,9 @@
       'set.force': 'forzar capturar la dama',
       'set.force.warn': 'Fuerza capturar la dama: ignora el ataque al rey, pero sin dejar nuestra pieza colgada.',
       'force.label': 'Forzar capturar la dama',
+      'set.stalemate': 'Stalemate (ahogar al bot)',
+      'set.stalemate.warn': 'Si vas perdiendo por 3 peones o m\u00E1s, la pista cambia: de -3 a -4,5 complica y busca jaques; desde -5 entrega piezas y encierra tu rey para buscar el empate por ahogado.',
+      'stale.label': 'Stalemate', 'why.stalemate': 'busca el ahogado', 'why.complicate': 'complica el juego',
       'set.copies.warn': 'Si el ordenador no tiene suficientes n\u00FAcleos, el motor no funciona bien. En PCs d\u00E9biles, use 1 copia.',
       'set.copies.warn5': 'Aviso: 5 copias pesan mucho. \u00DAsalas solo en un PC fuerte. Si se congela, baje a 2 o 3.',
       'set.copies.warn6': 'Cuidado: 6 copias pueden congelar el navegador y el PC. \u00DAsalas solo en un PC muy fuerte. Si se congela, vuelva a 2 o 3.',
@@ -399,6 +411,9 @@
       'set.force': 'forcer la prise de la dame',
       'set.force.warn': 'Force la capture de la dame : ignore l\u2019attaque au roi, mais sans laisser notre pi\u00E8ce en prise.',
       'force.label': 'Forcer la prise de la dame',
+      'set.stalemate': 'Stalemate (pat le bot)',
+      'set.stalemate.warn': 'Si tu perds 3 pions ou plus, l\u2019indice change : de -3 \u00E0 -4,5 il complique et cherche les \u00E9checs ; \u00E0 partir de -5 il donne des pi\u00E8ces et enferme ton roi pour chercher le pat.',
+      'stale.label': 'Stalemate', 'why.stalemate': 'cherche le pat', 'why.complicate': 'complique le jeu',
       'set.copies.warn': 'Si l\u2019ordinateur n\u2019a pas assez de c\u0153urs, le moteur ne marche pas bien. Sur un PC faible, utilisez 1 copie.',
       'set.copies.warn5': 'Attention : 5 copies sont tr\u00E8s lourdes. \u00C0 utiliser seulement sur un PC puissant. Si \u00E7a bloque, revenez \u00E0 2 ou 3.',
       'set.copies.warn6': 'Prudence : 6 copies peuvent bloquer le navigateur et le PC. \u00C0 utiliser seulement sur un PC tr\u00E8s puissant. Si \u00E7a bloque, revenez \u00E0 2 ou 3.',
@@ -471,6 +486,9 @@
       'set.force': 'взять ферзя силой',
       'set.force.warn': 'Заставляет взять ферзя: игнорирует атаку на короля, но не вешает нашу фигуру.',
       'force.label': 'Взять ферзя силой',
+      'set.stalemate': 'Пат (запереть бота)',
+      'set.stalemate.warn': 'Если ты проигрываешь 3 пешки или больше, подсказка меняется: от -3 до -4,5 она усложняет игру и ищет шахи; с -5 отдаёт фигуры и запирает твоего короля ради пата.',
+      'stale.label': 'Пат', 'why.stalemate': 'ищет пат', 'why.complicate': 'усложняет игру',
       'set.copies.warn': 'Если в компьютере мало ядер, движок работает плохо. На слабом ПК ставьте 1 копию.',
       'set.copies.warn5': 'Внимание: 5 копий — это очень тяжело. Только для сильного ПК. Если зависнет, вернитесь к 2 или 3.',
       'set.copies.warn6': 'Осторожно: 6 копий могут зависнуть браузер и ПК. Только для очень сильного ПК. Если зависнет, вернитесь к 2 или 3.',
@@ -543,6 +561,9 @@
       'set.force': 'ज़बरदस्ती वज़ीर लें',
       'set.force.warn': 'वज़ीर को पकड़ने के लिए मजबूर करता है: राजा पर हमले को नज़रअंदाज़ करता है, लेकिन हमारा मोहरा नहीं छोड़ता।',
       'force.label': 'ज़बरदस्ती वज़ीर लें',
+      'set.stalemate': 'स्टेलमेट (बॉट को फँसाना)',
+      'set.stalemate.warn': 'जब आप 3 मोहरे या ज़्यादा पीछे हों, संकेत बदलता है: -3 से -4.5 पर वह खेल को उलझाता है और शह ढूँढ़ता है; -5 से आगे वह मोहरे देता है और अपने राजा को घेरकर स्टेलमेट का ड्रॉ खोजता है।',
+      'stale.label': 'स्टेलमेट', 'why.stalemate': 'स्टेलमेट खोजता है', 'why.complicate': 'खेल उलझाता है',
       'set.copies.warn': 'कंप्यूटर में पर्याप्त कोर न हों तो इंजन ठीक से काम नहीं करेगा। कमजोर पीसी पर 1 कॉपी रखें।',
       'set.copies.warn5': 'चेतावनी: 5 कॉपी बहुत भारी हैं। सिर्फ़ मज़बूत पीसी पर इस्तेमाल करें। अटक जाए तो 2 या 3 पर लौटें।',
       'set.copies.warn6': 'सावधान: 6 कॉपी ब्राउज़र और पीसी को अटका सकती हैं। सिर्फ़ बहुत मज़बूत पीसी पर इस्तेमाल करें। अटक जाए तो 2 या 3 पर लौटें।',
@@ -1333,6 +1354,108 @@
     return pick;
   }
 
+  // Lances possiveis de uma cor (pseudo-legais: ainda podem deixar o rei em xeque).
+  function pseudoMoves(pieces, color) {
+    const out = [];
+    for (const [from, pc] of pieces) {
+      if (colorOf(pc) !== color) continue;
+      const type = pc.toLowerCase();
+      if (type === 'p') {
+        const dir = color === 'w' ? 1 : -1;
+        const one = squareAt(from, 0, dir);
+        if (one && !pieces.get(one)) {
+          for (const pr of promoOptions(pc, one)) out.push(from + one + (pr || ''));
+          const two = squareAt(from, 0, dir * 2);
+          if (+from[1] === (color === 'w' ? 2 : 7) && two && !pieces.get(two)) out.push(from + two);
+        }
+        for (const df of [-1, 1]) {
+          const to = squareAt(from, df, dir);
+          if (!to) continue;
+          const t = pieces.get(to);
+          if (t && colorOf(t) !== color && t.toLowerCase() !== 'k') {
+            for (const pr of promoOptions(pc, to)) out.push(from + to + (pr || ''));
+          }
+        }
+      } else {
+        for (const to of attackSquares(pieces, from)) {
+          const t = pieces.get(to);
+          if (t && (colorOf(t) === color || t.toLowerCase() === 'k')) continue;
+          out.push(from + to);
+        }
+      }
+    }
+    return out;
+  }
+
+  // Stalemate: com a posicao perdida, a dica entrega pecas de proposito e trava o
+  // proprio rei. O alvo e ficar sem lance legal e sem estar em xeque. Conta mais:
+  // menos casas de fuga para o nosso rei, pecas nossas penduradas (o adversario
+  // captura) e trocas. `allow` vem do Evite empates: lance proibido e pulado.
+  function pickStalemate(pieces, turn, allow) {
+    const opp = other(turn);
+    const myKingPiece = turn === 'w' ? 'K' : 'k';
+    let pick = null;
+    let pickScore = -Infinity;
+    for (const uci of pseudoMoves(pieces, turn)) {
+      if (allow && !allow(uci)) continue;
+      const from = uci.slice(0, 2);
+      const to = uci.slice(2, 4);
+      const promo = uci[4] || null;
+      const mover = pieces.get(from);
+      if (!mover) continue;
+      const target = pieces.get(to);
+      const after = applyMove(pieces, from, to, promo);
+      const myKing = findKing(after, turn);
+      if (!myKing) continue;
+      // lance ilegal: deixa o nosso rei em xeque
+      if (isAttacked(after, myKing, opp)) continue;
+      const oppKing = findKing(after, opp);
+      const check = oppKing ? isAttacked(after, oppKing, turn) : false;
+      // casas de fuga do nosso rei: quanto menos, mais perto do afogamento
+      let escapes = 0;
+      for (const sq of kingZoneSquares(myKing)) {
+        const p = after.get(sq);
+        if (p && colorOf(p) === turn) continue;
+        if (!isAttacked(after, sq, opp)) escapes++;
+      }
+      // pecas nossas que o adversario pode capturar de graca
+      let give = 0;
+      for (const [sq, p] of after) {
+        if (colorOf(p) !== turn || p === myKingPiece) continue;
+        if (isAttacked(after, sq, opp) && !isAttacked(after, sq, turn)) give += PIECE_VALUE[p.toLowerCase()];
+      }
+      // troca: capturamos algo que o adversario pode recapturar
+      const captured = !!target && colorOf(target) === opp;
+      const trade = captured && isAttacked(after, to, opp) ? PIECE_VALUE[mover.toLowerCase()] : 0;
+      const s = (8 - escapes) * 1.7 + Math.min(give, 12) * 1.35 + Math.min(trade, 9) * 1.1 +
+        (check ? 0.6 : 0) - (mover.toLowerCase() === 'k' ? 0.8 : 0);
+      if (s > pickScore) { pickScore = s; pick = uci; }
+    }
+    return pick;
+  }
+
+  // Posicao dificil (-3 a -4,5): complica e busca xeque, sem entregar peca grande.
+  // So usa linhas que o motor aprova (ate 1,2 peao do melhor lance).
+  function pickComplicate(pieces, candidates, topScore, allow) {
+    let pick = null;
+    let pickScore = -Infinity;
+    for (const cand of candidates) {
+      const uci = cand.move;
+      if (!uci || (allow && !allow(uci))) continue;
+      const cp = scoreToCp(cand);
+      if (cp < topScore - 120) continue;
+      const f = moveFeatures(pieces, uci);
+      if (!f) continue;
+      if (f.sacMaterial && f.sacValue >= 5) continue;
+      if (f.hanging && PIECE_VALUE[f.piece.toLowerCase()] >= 5) continue;
+      const s = (f.check ? 4 : 0) + f.pressure * 1.1 + (f.advancing ? 0.8 : 0) +
+        (f.forkTargets ? 1.5 : 0) + (f.isCapture ? 0.8 : 0) + (f.sacMaterial ? 0.4 : 0) -
+        (cp < topScore ? 0.5 : 0);
+      if (s > pickScore) { pickScore = s; pick = uci; }
+    }
+    return pick;
+  }
+
   function styleSuggestion(analysis, pieces, style, opts) {
     if (!analysis || !analysis.best) return null;
     const best = analysis.best;
@@ -1392,9 +1515,10 @@
     // Estilo Sacrif\u00EDcio: a dica vira o brilhante. Procura a entrega de pe\u00E7a que o
     // motor ainda aprova e que tem continua\u00E7\u00E3o concreta no rei. Se achar, a dica
     // \u00E9 s\u00F3 essa e a seta aponta o sacrif\u00EDcio. Se n\u00E3o achar, segue o melhor lance.
+    let sacPick = null;
     if (style === 'sacrifice' && pieces) {
       const sac = pickBrilliantSacrifice(pieces, candidates, topScore, winning);
-      if (sac && pool.includes(sac)) pool = [sac];
+      if (sac && pool.includes(sac)) { pool = [sac]; sacPick = sac; }
     }
 
     const uciOf = (c) => (c && c.move) || best;
@@ -1402,6 +1526,37 @@
       ? null
       : describeStyleChoice(moveFeatures(pieces, uci, style === 'knight'), uci === best, style);
     const withNote = (note, extra) => note || extra || null;
+
+    // Botao Stalemate: com a posicao ruim, a dica muda de objetivo.
+    // -3 a -4,5: complica e busca xeque, sem entregar peca grande.
+    // -5 ou pior (ou mate contra): entrega pecas e trava o rei para buscar o afogamento.
+    // Se o estilo Sacrificio achou um brilhante, o estilo manda e o Stalemate nao
+    // passa por cima. Evite empates tambem vale: o lance nao pode fechar a 3a
+    // repeticao nem cair em material insuficiente.
+    if (opts && opts.stalemate && pieces && !sacPick) {
+      const lostNow = (mateMine != null && mateMine < 0) || cpMine <= -500;
+      const hardNow = !lostNow && cpMine <= -250;
+      if (lostNow || hardNow) {
+        let allow = null;
+        if (opts.avoidDraw || autoDraw) {
+          const counts = repeatCounts();
+          const castling = opts.castling || state.castling;
+          allow = (uci) => {
+            const m = positionAfterMove(pieces, uci, castling, counts);
+            return !!m && m.rep < 3 && !m.insufficient;
+          };
+        }
+        const move = lostNow ? pickStalemate(pieces, state.turn, allow)
+          : pickComplicate(pieces, candidates, topScore, allow);
+        if (move) {
+          return {
+            uci: move,
+            reason: withNote(drawNote, lostNow ? t('why.stalemate') : t('why.complicate')),
+            label: t('stale.label')
+          };
+        }
+      }
+    }
 
     // mate é nosso (mate negativo é mate contra nós: aí vale a dica normal)
     if (mateMine != null && mateMine > 0 && !drawNote && pool.some((c) => c === candidates[0])) {
@@ -2689,6 +2844,8 @@
 #cka-panel .cka-drawbtn.is-risk:not(.is-on) .cka-drawdot { background: #fbbf24; }
 #cka-panel .cka-drawbtn.is-on { border-color: #fbbf24; background: rgba(251,191,36,.09); color: #fbbf24; }
 #cka-panel .cka-drawbtn.is-on .cka-drawdot { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.14); }
+#cka-panel .cka-drawbtn.is-stale { border-color: #22d3ee; background: rgba(34,211,238,.09); color: #22d3ee; }
+#cka-panel .cka-drawbtn.is-stale .cka-drawdot { background: #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,.14); }
 #cka-panel .cka-drawbtn.is-force { border-color: #ef4444; background: rgba(239,68,68,.09); color: #ef4444; }
 #cka-panel .cka-drawbtn.is-force .cka-drawdot { background: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.16); }
 #cka-panel .cka-drawbtn.is-force:hover { border-color: #f87171; color: #fca5a5; }
@@ -2936,6 +3093,7 @@
   let renderEnginePick = () => {};
   let renderCopies = () => {};
   let renderTrap = () => {};
+  let renderStale = () => {};
 
   /* ------------------------------------------------------------------ *
    * Aviso de atualizacao (versao publicada no GitHub)
@@ -3044,6 +3202,10 @@
               <span class="cka-drawdot"></span><span id="cka-trap-txt">Prender rainha</span>
             </button>
             <div class="cka-set-warn" id="cka-trap-warn">Se o bot tira a dama cedo, a dica cerca a dama: ataca com pe\u00E7a protegida e fecha as casas de fuga.</div>
+            <button type="button" class="cka-drawbtn" id="cka-stale" title="Stalemate">
+              <span class="cka-drawdot"></span><span id="cka-stale-txt">Stalemate</span>
+            </button>
+            <div class="cka-set-warn" id="cka-stale-warn">Com voc\u00EA perdendo por 3 pe\u00F5es ou mais, a dica muda: de -3 a -4,5 ela complica e busca xeque; a partir de -5, entrega pe\u00E7as e trava o seu rei para buscar o empate por afogamento.</div>
             <div class="cka-set-label" id="cka-copies-lbl">C\u00F3pias do motor</div>
             <div class="cka-copies" id="cka-copies"></div>
             <div class="cka-set-warn" id="cka-copies-warn">Se o computador n\u00E3o tiver n\u00FAcleos suficientes, o motor n\u00E3o funciona bem. Em PCs fracos, use 1 c\u00F3pia.</div>
@@ -3052,12 +3214,12 @@
             <div class="cka-set-label" id="cka-engine-lbl">Motor</div>
             <div class="cka-copies" id="cka-engine"></div>
             <div class="cka-set-label" id="cka-upd-lbl">Vers\u00E3o da extens\u00E3o</div>
-            <input type="text" id="cka-upd-url" class="cka-url" spellcheck="false" readonly tabindex="-1" aria-readonly="true" value="v1.7.10">
+            <input type="text" id="cka-upd-url" class="cka-url" spellcheck="false" readonly tabindex="-1" aria-readonly="true" value="v1.7.12">
             <div class="cka-set-warn" id="cka-upd-warn">O Chrome mant\u00E9m a extens\u00E3o atualizada sozinho. N\u00E3o precisa do Tampermonkey.</div>
             <button type="button" class="cka-logbtn" id="cka-log-open">
-              <span id="cka-log-lbl">Log de vers\u00F5es</span><span class="cka-logcur">v1.7.10</span><span class="cka-logchev">\u203A</span>
+              <span id="cka-log-lbl">Log de vers\u00F5es</span><span class="cka-logcur">v1.7.12</span><span class="cka-logchev">\u203A</span>
             </button>
-            <div class="cka-set-foot" id="cka-set-foot">v1.7.10</div>
+            <div class="cka-set-foot" id="cka-set-foot">v1.7.12</div>
           </div>
           <div id="cka-set-log" hidden>
             <div class="cka-set-head">
@@ -3176,6 +3338,20 @@
       elTrap.addEventListener('click', () => {
         settings.trapQueen = (settings.trapQueen + 1) % 3;
         renderTrap();
+        saveSettings();
+        render();
+      });
+    }
+    const elStale = panel.querySelector('#cka-stale');
+    renderStale = () => {
+      if (!elStale) return;
+      elStale.classList.toggle('is-stale', !!settings.stalemate);
+    };
+    if (elStale) {
+      renderStale();
+      elStale.addEventListener('click', () => {
+        settings.stalemate = !settings.stalemate;
+        renderStale();
         saveSettings();
         render();
       });
@@ -3386,6 +3562,11 @@
     set(panel.querySelector('#cka-trap-warn'), t('set.trap.warn'));
     const trapBtn = panel.querySelector('#cka-trap');
     if (trapBtn) trapBtn.title = settings.trapQueen === 2 ? t('set.force.warn') : t('set.trap.warn');
+    renderStale();
+    set(panel.querySelector('#cka-stale-txt'), t('set.stalemate'));
+    set(panel.querySelector('#cka-stale-warn'), t('set.stalemate.warn'));
+    const staleBtn = panel.querySelector('#cka-stale');
+    if (staleBtn) staleBtn.title = t('set.stalemate.warn');
     set(panel.querySelector('#cka-copies-lbl'), t('set.copies'));
     set(panel.querySelector('#cka-copies-warn'), t('set.copies.warn'));
     set(panel.querySelector('#cka-copies-warn5'), t('set.copies.warn5'));
@@ -3727,6 +3908,7 @@
                      avoidDraw: settings.avoidDraw,
            trapQueen: settings.trapQueen === 1,
            forceQueen: settings.trapQueen === 2,
+           stalemate: !!settings.stalemate,
            castling: state.castling
         });
         const move = (suggestion && suggestion.uci) || ev.best;
@@ -3837,6 +4019,7 @@
     if (typeof saved.avoidDraw === 'boolean') settings.avoidDraw = saved.avoidDraw;
     if (typeof saved.trapQueen === 'boolean') settings.trapQueen = saved.trapQueen ? 1 : 0;
     else if ([0, 1, 2].includes(saved.trapQueen)) settings.trapQueen = saved.trapQueen;
+    if (typeof saved.stalemate === 'boolean') settings.stalemate = saved.stalemate;
     if (saved.engine === '10' || saved.engine === '19') settings.engine = saved.engine;
     if (LANGS.some((l) => l.id === saved.lang)) settings.lang = saved.lang;
     if (STYLES.some((s) => s.id === saved.style)) settings.style = saved.style;
